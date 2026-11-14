@@ -1,4 +1,4 @@
-import {collection,onSnapshot,addDoc,updateDoc,deleteDoc,serverTimestamp,doc,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {collection,onSnapshot,addDoc,updateDoc,deleteDoc,serverTimestamp,doc,writeBatch,runTransaction} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const $=i=>document.getElementById(i),UN={g:'جم',kg:'كجم',ml:'مل',l:'لتر'};
 let C=null,WH={},IT={},unW=null,unI=null,q='',cw='all',page='';
 const n=x=>Number(x||0).toLocaleString('en',{maximumFractionDigits:3});
@@ -50,7 +50,7 @@ function itemsV(){
 function L(){
   const w=norm(q).split(/\s+/).filter(Boolean),ks=Object.keys(IT).filter(k=>{const i=IT[k];if(cw!=='all'&&i.wh!==cw)return false;const h=norm(i.name+' '+i.code+' '+i.company+' '+(i.boxes||''));return w.every(x=>h.includes(x))}).sort((a,b)=>IT[a].name.localeCompare(IT[b].name,'ar'));
   $('lst').innerHTML=!Object.keys(IT).length?'<div class="card m">لا توجد أصناف بعد.'+(canW()?' اضغط + لإضافة أول صنف.':'')+'</div>':ks.length?ks.map(k=>{const i=IT[k];
-    return '<div class="card it" data-s="open" data-id="'+k+'"><div class="r"><span class="nm">'+C.esc(i.name)+'</span>'+(i.rem<=0?'<span class="tag tb">نافد</span>':'')+'</div><div class="r" style="margin-top:4px"><span>المتبقي: <b class="big">'+n(i.rem)+'</b></span>'+exTag(i)+'</div><div class="m">'+C.esc(wname(i.wh))+(i.weight?' · '+wtxt(i):'')+(i.price!==''&&i.price!=null?' · السعر '+n(i.price):'')+'</div>'+(i.boxes?'<div style="margin-top:6px"><span class="tag tc">كرتون '+C.esc(i.boxes)+'</span></div>':'')+'</div>'}).join(''):'<div class="card m">لا يوجد صنف بهذا الاسم.</div>';
+    return '<div class="card it" data-s="open" data-id="'+k+'"><div class="r"><span class="nm">'+C.esc(i.name)+'</span>'+(i.rem<=0?'<span class="tag tb">نافد</span>':'')+'</div><div class="r" style="margin-top:4px"><span>المتبقي: <b class="big">'+n(i.rem)+'</b></span>'+exTag(i)+'</div><div class="m">'+C.esc(wname(i.wh))+(i.weight?' · '+wtxt(i):'')+(i.price!==''&&i.price!=null?' · السعر '+n(i.price):'')+'</div>'+((i.boxes||i.code)?'<div class="chips">'+(i.code?'<span class="tag tc"><bdi>'+C.esc(i.code)+'</bdi></span>':'')+(i.boxes?'<span class="tag tg">كرتون '+C.esc(i.boxes)+'</span>':'')+'</div>':'')+'</div>'}).join(''):'<div class="card m">لا يوجد صنف بهذا الاسم.</div>';
 }
 function sheet(h){closeS();const d=document.createElement('div');d.className='sh';d.id='shx';d.onclick=e=>{if(e.target===d)closeS()};d.innerHTML='<div>'+h+'</div>';document.body.appendChild(d)}
 function closeS(){const s=$('shx');if(s)s.remove()}
@@ -59,8 +59,8 @@ function open(id){
   const i=IT[id];if(!i)return;
   const kv=(k,v)=>v===''||v==null?'':'<div class="kv"><span class="m">'+k+'</span><b>'+v+'</b></div>';
   sheet(hd(C.esc(i.name))+'<div class="card" style="margin-top:10px;text-align:center"><div class="m">المتبقي في '+C.esc(wname(i.wh))+'</div><div class="big" style="font-size:36px">'+n(i.rem)+'</div>'+exTag(i)+'</div>'+
-  kv('الكود',C.esc(i.code))+kv('الشركة',C.esc(i.company))+kv('رقم الكرتون',C.esc(i.boxes))+kv('السعر',i.price!==''&&i.price!=null?n(i.price):'')+kv('الوزن/الحجم للعبوة',wtxt(i))+kv('إجمالي المتبقي',tot(i))+kv('الكمية الكلية',n(i.qty))+kv('الكراتين',i.cartons!==''&&i.cartons!=null?n(i.cartons):'')+kv('تاريخ الوصول',i.arr)+kv('تاريخ الانتهاء',i.exp)+kv('قيمة المتبقي',i.price!==''&&i.price!=null?n(i.price*i.rem):'')+
-  (canW()?'<button style="width:100%;margin-top:12px" data-s="edit" data-id="'+id+'">تعديل / استلام كمية</button><button class="s" style="width:100%;margin-top:8px" data-s="samebox" data-id="'+id+'">إضافة صنف آخر لنفس الكرتون</button>':'')+(isA()?'<button class="d" style="width:100%;margin-top:8px" data-s="del" data-id="'+id+'">حذف الصنف</button>':''));
+  kv('الكود',C.esc(i.code))+kv('الشركة',C.esc(i.company))+kv('رقم الكرتون',C.esc(i.boxes))+kv('السعر',i.price!==''&&i.price!=null?n(i.price):'')+kv('حد التنبيه',i.min!==''&&i.min!=null?n(i.min):'')+kv('الوزن/الحجم للعبوة',wtxt(i))+kv('إجمالي المتبقي',tot(i))+kv('الكمية الكلية',n(i.qty))+kv('الكراتين',i.cartons!==''&&i.cartons!=null?n(i.cartons):'')+kv('تاريخ الوصول',i.arr)+kv('تاريخ الانتهاء',i.exp)+kv('قيمة المتبقي',i.price!==''&&i.price!=null?n(i.price*i.rem):'')+
+  (canW()?'<button style="width:100%;margin-top:12px" data-s="edit" data-id="'+id+'">تعديل / استلام كمية</button><button class="s" style="width:100%;margin-top:8px" data-s="samebox" data-id="'+id+'">إضافة صنف آخر لنفس الكرتون</button><button class="s" style="width:100%;margin-top:8px" data-s="xfer" data-id="'+id+'">نقل إلى مخزن آخر</button>':'')+(isA()?'<button class="d" style="width:100%;margin-top:8px" data-s="del" data-id="'+id+'">حذف الصنف</button>':''));
 }
 function form(id,pre){
   const i=id?IT[id]:Object.assign({name:'',code:'',price:'',qty:'',rem:'',cartons:'',company:'',boxes:'',weight:'',unit:'g',arr:new Date().toISOString().slice(0,10),exp:'',wh:cw!=='all'?cw:''},pre||{});
@@ -68,7 +68,7 @@ function form(id,pre){
   const ids=Object.keys(WH);
   if(!ids.length){sheet(hd('إضافة صنف')+'<div class="card m">أنشئ مخزناً أولاً من تبويب المخازن.</div>');return}
   sheet(hd(id?'تعديل صنف':'إضافة صنف')+'<label>المخزن *</label><select id="f_wh">'+ids.map(k=>'<option value="'+k+'"'+(i.wh===k?' selected':'')+'>'+C.esc(WH[k].name)+'</option>').join('')+'</select>'+f('name','اسم الصنف *','text',i.name)+f('code','الكود','text',i.code)+
-  '<div class="g2"><div>'+f('price','السعر','number',i.price)+'</div><div>'+f('company','الشركة','text',i.company)+'</div></div>'+f('boxes','رقم الكرتون (مثال: 11/96) — أعد كتابة نفس الرقم لكل صنف بداخله','text',i.boxes)+
+  '<div class="g2"><div>'+f('price','السعر','number',i.price)+'</div><div>'+f('company','الشركة','text',i.company)+'</div></div>'+f('boxes','رقم الكرتون (مثال: 11/96) — أعد كتابة نفس الرقم لكل صنف بداخله','text',i.boxes)+f('min','حد التنبيه: ينبّه عند وصول المتبقي إلى هذا الرقم (اختياري)','number',i.min)+
   '<div class="g2"><div>'+f('weight','وزن/حجم العبوة','number',i.weight)+'</div><div><label>الوحدة</label><select id="f_unit">'+Object.keys(UN).map(u=>'<option value="'+u+'"'+(i.unit===u?' selected':'')+'>'+UN[u]+'</option>').join('')+'</select></div></div>'+
   (id?'<div class="g2"><div>'+f('qty','الكمية الكلية','number',i.qty)+'</div><div>'+f('rem','المتبقي','number',i.rem)+'</div></div>'+f('cartons','عدد الكراتين','number',i.cartons):'<div class="g2"><div>'+f('qty','الكمية *','number','')+'</div><div>'+f('cartons','عدد الكراتين','number','')+'</div></div>')+
   '<div class="g2"><div>'+f('arr','تاريخ الوصول','date',i.arr)+'</div><div>'+f('exp','تاريخ الانتهاء','date',i.exp)+'</div></div>'+(id?'<label>وصلت كمية جديدة؟ تُضاف للمتبقي والكلية</label><input id="f_add" type="number" inputmode="numeric" min="0" placeholder="0">':'')+
@@ -77,9 +77,9 @@ function form(id,pre){
 async function save(id,btn,again){
   const g=k=>{const e=$('f_'+k);return e?e.value.trim():''},num=k=>g(k)===''?'':parseFloat(g(k)),er=m=>{$('fe').textContent=m};
   if(!g('name'))return er('اكتب اسم الصنف');
-  const o={name:g('name'),code:g('code'),company:g('company'),boxes:g('boxes'),price:num('price'),cartons:num('cartons'),weight:num('weight'),unit:g('unit'),arr:g('arr'),exp:g('exp'),wh:g('wh')};
+  const o={name:g('name'),code:g('code'),company:g('company'),boxes:g('boxes'),price:num('price'),min:num('min'),cartons:num('cartons'),weight:num('weight'),unit:g('unit'),arr:g('arr'),exp:g('exp'),wh:g('wh')};
   if(!o.wh)return er('اختر المخزن');
-  for(const k of['price','cartons','weight'])if(o[k]!==''&&!(o[k]>=0))return er('أرقام غير صحيحة');
+  for(const k of['price','min','cartons','weight'])if(o[k]!==''&&!(o[k]>=0))return er('أرقام غير صحيحة');
   let q=parseFloat(g('qty')),r=id?parseFloat(g('rem')):q;
   if(!(q>=0)||!(r>=0))return er('اكتب الكمية والمتبقي بشكل صحيح');
   const r0=r,a=id?(parseFloat(g('add'))||0):0;q+=a;r+=a;if(r>q)return er('المتبقي أكبر من الكمية الكلية');
@@ -88,26 +88,72 @@ async function save(id,btn,again){
   try{
     const ref=id?doc_(id):doc(collection(C.db,'items'));
     const moved=await tryM(async m=>{
-      const b=writeBatch(C.db);
-      if(id)b.update(ref,o);else{b.set(ref,Object.assign({createdAt:serverTimestamp()},o))}
-      if(m){
-        const it={id:ref.id,name:o.name,wh:o.wh},mc=()=>doc(collection(C.db,'moves'));
-        if(!id)b.set(mc(),mkMove(it,'create',r,0,r));
-        else{const adj=r0-old.rem;if(adj!==0)b.set(mc(),mkMove(it,'adjust',adj,old.rem,r0));if(a>0)b.set(mc(),mkMove(it,'receive',a,r0,r0+a))}
+      const mc=()=>doc(collection(C.db,'moves'));
+      if(!id){
+        const b=writeBatch(C.db);b.set(ref,Object.assign({createdAt:serverTimestamp()},o));
+        if(m)b.set(mc(),mkMove({id:ref.id,name:o.name,wh:o.wh},'create',r,0,r));
+        await b.commit();return;
       }
-      await b.commit();
+      await runTransaction(C.db,async tx=>{
+        const sn=await tx.get(ref);if(!sn.exists())throw new Error('missing');
+        const cur=sn.data(),nr=cur.rem+(r-old.rem),nq=cur.qty+(q-old.qty);
+        if(!(nr>=0)||nr>nq)throw new Error('conflict');
+        tx.update(ref,Object.assign({},o,{rem:nr,qty:nq}));
+        if(m){
+          const it={id:id,name:o.name,wh:o.wh},adj=r0-old.rem;let b0=cur.rem;
+          if(adj!==0){tx.set(mc(),mkMove(it,'adjust',adj,b0,b0+adj));b0+=adj}
+          if(a>0)tx.set(mc(),mkMove(it,'receive',a,b0,b0+a));
+        }
+      });
     });
     closeS();
     if(again){form('',{boxes:o.boxes,wh:o.wh,arr:o.arr});C.toast('تم الحفظ — أضف الصنف التالي')}
     else C.toast((a?'أُضيف '+n(a)+' للمخزون':'تم الحفظ')+(moved?'':' (بدون تسجيل حركة)'))
   }
-  catch(e){er(C.msg(e));btn.disabled=false}
+  catch(e){const m=String(e&&e.message||'');er(m==='conflict'?'تغيّرت كمية الصنف أثناء التعديل. أغلق النافذة وأعد فتح الصنف ثم عدّل.':m==='missing'?'هذا الصنف محذوف':C.msg(e));btn.disabled=false}
 }
 const doc_=id=>doc(C.db,'items',id);
 
+
+/* ---------- نقل صنف بين المخازن ---------- */
+function xferV(id){
+  const i=IT[id];if(!i)return;
+  const o=Object.keys(WH).filter(k=>k!==i.wh);
+  if(!o.length){sheet(hd('نقل صنف')+'<div class="card m">لا يوجد مخزن آخر. أضف مخزناً أولاً.</div>');return}
+  sheet(hd('نقل إلى مخزن آخر')+'<div class="card"><b>'+C.esc(i.name)+'</b><div class="m">من '+C.esc(wname(i.wh))+' · المتبقي '+n(i.rem)+'</div></div><label>المخزن الجديد *</label><select id="xw">'+o.map(k=>'<option value="'+k+'">'+C.esc(WH[k].name)+'</option>').join('')+'</select><label>الكمية المنقولة *</label><input id="xq" type="number" inputmode="decimal" min="0" step="any" max="'+i.rem+'"><div id="xe" class="er"></div><button style="width:100%" data-s="xgo" data-id="'+id+'">تأكيد النقل</button>');
+}
+async function xferGo(id,btn){
+  const src=IT[id],w=$('xw').value,qty=parseFloat($('xq').value),er=m=>{$('xe').textContent=m};
+  if(!src||!w)return;
+  if(!(qty>0))return er('اكتب كمية صحيحة');
+  if(qty>src.rem)return er('الكمية أكبر من المتبقي ('+n(src.rem)+')');
+  const same=Object.keys(IT).find(k=>k!==id&&IT[k].wh===w&&IT[k].name===src.name&&String(IT[k].code||'')===String(src.code||'')&&String(IT[k].boxes||'')===String(src.boxes||'')&&(IT[k].exp||'')===(src.exp||''));
+  const dref=same?doc_(same):doc(collection(C.db,'items'));
+  btn.disabled=true;
+  const note='نقل من '+wname(src.wh)+' إلى '+wname(w);
+  try{
+    const moved=await tryM(async m=>{
+      await runTransaction(C.db,async tx=>{
+        const sref=doc_(id),ss=await tx.get(sref);if(!ss.exists())throw new Error('missing');
+        const s0=ss.data();if(qty>s0.rem)throw new Error('short');
+        let ds=null;if(same){ds=await tx.get(dref);if(!ds.exists())throw new Error('missing')}
+        tx.update(sref,{rem:s0.rem-qty,qty:s0.qty-qty,updatedAt:serverTimestamp()});
+        let dB=0;
+        if(ds){const d0=ds.data();dB=d0.rem;tx.update(dref,{rem:d0.rem+qty,qty:d0.qty+qty,updatedAt:serverTimestamp()})}
+        else tx.set(dref,Object.assign({},s0,{wh:w,rem:qty,qty:qty,cartons:'',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),by:String(C.U.email).toLowerCase()}));
+        if(m){
+          tx.set(doc(collection(C.db,'moves')),mkMove({id:id,name:s0.name,wh:s0.wh},'transfer_out',-qty,s0.rem,s0.rem-qty,{note:note}));
+          tx.set(doc(collection(C.db,'moves')),mkMove({id:dref.id,name:s0.name,wh:w},'transfer_in',qty,dB,dB+qty,{note:note}));
+        }
+      });
+    });
+    closeS();C.toast('تم نقل '+n(qty)+' إلى '+wname(w)+(moved?'':' (بدون تسجيل حركة)'));
+  }catch(e){const m=String(e&&e.message||'');er(m==='short'?'الكمية أكبر من المتبقي حالياً':m==='missing'?'الصنف غير موجود':C.msg(e));btn.disabled=false}
+}
+
 /* ---------- الاستيراد من Excel / CSV ---------- */
 let IMP=[];
-const SYN={name:['اسم الصنف','الصنف','الاسم','اسم','name','item','product'],code:['الكود','كود','code','رقم الصنف','sku'],company:['الشركة','شركة','company','المصنع'],boxes:['رقم الكرتون','الكرتون','كرتون','رقم الصندوق','الصناديق','carton','cartonno','box','boxes'],price:['السعر','سعر','price'],qty:['الكمية','كمية','qty','quantity','العدد'],cartons:['عدد الكراتين','الكراتين','cartons'],weight:['الوزن','الحجم','وزن','weight'],unit:['الوحدة','unit'],exp:['تاريخ الانتهاء','الانتهاء','انتهاء','exp','expiry'],arr:['تاريخ الوصول','الوصول','arrival']};
+const SYN={name:['اسم الصنف','الصنف','الاسم','اسم','name','item','product'],code:['الكود','كود','code','رقم الصنف','sku'],company:['الشركة','شركة','company','المصنع'],boxes:['رقم الكرتون','الكرتون','كرتون','رقم الصندوق','الصناديق','carton','cartonno','box','boxes'],price:['السعر','سعر','price'],qty:['الكمية','كمية','qty','quantity','العدد'],cartons:['عدد الكراتين','الكراتين','cartons'],min:['حد التنبيه','الحد الادنى','الحد الأدنى','min'],weight:['الوزن','الحجم','وزن','weight'],unit:['الوحدة','unit'],exp:['تاريخ الانتهاء','الانتهاء','انتهاء','exp','expiry'],arr:['تاريخ الوصول','الوصول','arrival']};
 const AD='٠١٢٣٤٥٦٧٨٩';
 const nm_=v=>{if(v===''||v==null)return '';const t=String(v).replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/[,،\s]/g,''),x=parseFloat(t);return isNaN(x)?NaN:x};
 function dt_(v){
@@ -142,10 +188,10 @@ async function impRead(f){
     rows.forEach(r=>{
       const g=k=>map[k]?r[map[k]]:'',name=String(g('name')).trim();
       if(!name){bad++;return}
-      const qty=nm_(g('qty')),price=nm_(g('price')),weight=nm_(g('weight')),cartons=nm_(g('cartons'));
-      if((qty!==''&&isNaN(qty))||isNaN(price)||isNaN(weight)||isNaN(cartons)){bad++;return}
+      const qty=nm_(g('qty')),price=nm_(g('price')),weight=nm_(g('weight')),cartons=nm_(g('cartons')),mn=nm_(g('min'));
+      if((qty!==''&&isNaN(qty))||isNaN(price)||isNaN(weight)||isNaN(cartons)||isNaN(mn)){bad++;return}
       const u=String(g('unit')).trim().toLowerCase(),unit=({'جم':'g','غم':'g','g':'g','كجم':'kg','kg':'kg','مل':'ml','ml':'ml','لتر':'l','l':'l'})[u]||'g';
-      IMP.push({name:name,code:String(g('code')).trim(),company:String(g('company')).trim(),boxes:String(g('boxes')).trim(),price:price,qty:qty===''?0:qty,cartons:cartons,weight:weight,unit:unit,exp:dt_(g('exp')),arr:dt_(g('arr'))||new Date().toISOString().slice(0,10)});
+      IMP.push({name:name,min:mn,code:String(g('code')).trim(),company:String(g('company')).trim(),boxes:String(g('boxes')).trim(),price:price,qty:qty===''?0:qty,cartons:cartons,weight:weight,unit:unit,exp:dt_(g('exp')),arr:dt_(g('arr'))||new Date().toISOString().slice(0,10)});
     });
     o.innerHTML='<div class="card"><b>'+IMP.length+' صنف جاهز للاستيراد</b>'+(bad?'<div class="er">'+bad+' صف تم تجاهله (بدون اسم أو أرقام غير صحيحة)</div>':'')+'<div style="overflow-x:auto;margin-top:8px"><table class="vt"><tr><th>الصنف</th><th>الكرتون</th><th>الكمية</th><th>السعر</th></tr>'+IMP.slice(0,6).map(x=>'<tr><td>'+C.esc(x.name)+'</td><td>'+C.esc(x.boxes)+'</td><td>'+n(x.qty)+'</td><td>'+(x.price===''?'':n(x.price))+'</td></tr>').join('')+'</table></div>'+(IMP.length>6?'<div class="m">... و'+(IMP.length-6)+' صنف آخر</div>':'')+'</div>'+(IMP.length?'<button style="width:100%" data-s="impgo">استيراد '+IMP.length+' صنف</button>':'');
   }catch(e){o.innerHTML='<div class="card er">تعذّرت قراءة الملف. تأكد أنه Excel أو CSV وأن الإنترنت متصل.</div>'}
@@ -180,7 +226,7 @@ document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-s]');if(!b||!C)return;
   const a=b.dataset.s,id=b.dataset.id;
   try{
-    if(a==='close')closeS();else if(a==='open')open(id);else if(a==='new'&&canW())form('');else if(a==='edit'&&canW())form(id);else if(a==='save'&&canW())await save(id,b,false);else if(a==='saveagain'&&canW())await save('',b,true);else if(a==='samebox'&&canW()){const x=IT[id];if(x)form('',{boxes:x.boxes,wh:x.wh,arr:x.arr})}else if(a==='import'&&canW())impV();else if(a==='tmpl')tmpl();else if(a==='impgo'&&canW())await impGo(b);
+    if(a==='close')closeS();else if(a==='open')open(id);else if(a==='new'&&canW())form('');else if(a==='edit'&&canW())form(id);else if(a==='save'&&canW())await save(id,b,false);else if(a==='saveagain'&&canW())await save('',b,true);else if(a==='samebox'&&canW()){const x=IT[id];if(x)form('',{boxes:x.boxes,wh:x.wh,arr:x.arr})}else if(a==='xfer'&&canW())xferV(id);else if(a==='xgo'&&canW())await xferGo(id,b);else if(a==='import'&&canW())impV();else if(a==='tmpl')tmpl();else if(a==='impgo'&&canW())await impGo(b);
     else if(a==='del'&&isA()){if(confirm('حذف هذا الصنف نهائياً؟')){const x=IT[id];await tryM(async m=>{const bt=writeBatch(C.db);bt.delete(doc_(id));if(m&&x)bt.set(doc(collection(C.db,'moves')),mkMove({id:id,name:x.name,wh:x.wh},'delete',-x.rem,x.rem,0));await bt.commit()});closeS();C.toast('تم الحذف')}}
     else if(a==='addwh'&&isA()){const v=$('wn').value.trim();if(!v)return;b.disabled=true;await addDoc(collection(C.db,'warehouses'),{name:v,createdAt:serverTimestamp()});C.toast('تمت إضافة المخزن');b.disabled=false}
     else if(a==='renwh'&&isA()){const v=prompt('الاسم الجديد',WH[id].name);if(v&&v.trim())await updateDoc(doc(C.db,'warehouses',id),{name:v.trim()})}

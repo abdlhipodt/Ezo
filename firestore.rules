@@ -37,9 +37,11 @@ service cloud.firestore {
     }
 
     // الطلبيات (لا تُحذف نهائياً)
+    // تعديل الطلبية والسند: للمدير فقط. أمين المخزن يستطيع الإلغاء فقط.
     match /orders/{id} {
       allow read: if reader();
-      allow create, update: if writer();
+      allow create: if writer();
+      allow update: if admin() || (writer() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledBy', 'cancelledAt']));
       allow delete: if false;
     }
 

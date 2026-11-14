@@ -180,3 +180,14 @@ button.g svg{width:20px;height:20px}
   .vch{border:0;margin:0;padding:0;font-size:15px}
   @page{margin:12mm}
 }
+
+/* ---------- عرض الصنف الكامل والصيغ ---------- */
+.on{font-size:16px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips:empty{display:none}
+.tg{background:var(--line2);color:var(--mut)}
+bdi{unicode-bidi:isolate}
+.acts{display:flex;gap:8px;margin-top:8px}
+.acts button{flex:1;padding:0 8px}
+.fmts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fmts button{min-height:56px;font-size:17px}
