@@ -1,9 +1,18 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import {firebaseConfig,ADMIN_EMAIL} from './config.js';
+import {firebaseConfig,ADMIN_EMAIL,SENTRY_DSN} from './config.js';
+import * as Sentry from 'https://esm.sh/@sentry/browser@8.55.0';
 import {mountPage,stopPage,stopAll} from './stock.js';
 import {mountOrders,stopOrders} from './orders.js';
+
+// مراقبة الأعطال: يبدأ الإرسال إلى Sentry فور إضافة DSN صحيح في config.js.
+if (SENTRY_DSN && /^https:\/\//.test(SENTRY_DSN)) {
+  Sentry.init({dsn:SENTRY_DSN, environment:location.hostname, tracesSampleRate:0.05,
+    beforeSend(event){ event.tags={...(event.tags||{}), app:'EZO MEDIKAL'}; return event; }});
+}
+window.addEventListener('error', e=>{ if(SENTRY_DSN) Sentry.captureException(e.error||new Error(e.message||'Browser error')); });
+window.addEventListener('unhandledrejection', e=>{ if(SENTRY_DSN) Sentry.captureException(e.reason instanceof Error?e.reason:new Error(String(e.reason||'Unhandled promise rejection'))); });
 
 const $=i=>document.getElementById(i);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

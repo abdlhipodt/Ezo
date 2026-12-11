@@ -7,3 +7,6 @@ export const firebaseConfig = {
 };
 // إيميل المدير (يجب أن يطابق الإيميل في firestore.rules)
 export const ADMIN_EMAIL = "abdlhking3@gmail.com";
+
+// ضع Sentry DSN هنا بعد إنشاء مشروع JavaScript في Sentry؛ اتركه فارغاً حتى يتم التفعيل.
+export const SENTRY_DSN = "";
